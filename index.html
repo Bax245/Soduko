@@ -18,7 +18,7 @@
   --err-bg:#fbe0dc; --err:#c62828;
   --btn:#fffdf8; --btn-border:#d9cdb9; --btn-press:#efe5d3;
   --accent:#2456a6; --accent-text:#ffffff;
-  --hdr:64px;
+  --hdr:64px; --vh:1vh; color-scheme:only light;
 }
 [data-theme="dark"]{
   --bg:#17191d; --panel:#23272e; --text:#e9e6e0; --muted:#9aa0a8;
@@ -27,10 +27,11 @@
   --peer:#2b3038; --same:#4d4426; --sel:#77631f;
   --err-bg:#4a2526; --err:#ff8a80;
   --btn:#262a31; --btn-border:#3b4048; --btn-press:#323843;
-  --accent:#6f9cf0; --accent-text:#0f1115;
+  --accent:#6f9cf0; --accent-text:#0f1115; color-scheme:dark;
 }
+@supports (height:1dvh){:root{--vh:1dvh}}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
   background:var(--bg); color:var(--text);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -42,7 +43,7 @@ body{
 button{font:inherit;color:inherit;cursor:pointer}
 svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-.app{height:100vh;height:100dvh;display:flex;flex-direction:column;
+.app{height:calc(100 * var(--vh));touch-action:none;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 
 /* ---------- Kopfzeile ---------- */
@@ -58,7 +59,7 @@ header{height:var(--hdr);flex:none;display:flex;align-items:center;gap:10px;padd
 
 /* ---------- Spielbereich ---------- */
 .game{
-  --board:min(calc(100vw - 24px), calc(100dvh - var(--hdr) - 200px));
+  --board:min(calc(100vw - 24px), calc(100 * var(--vh) - var(--hdr) - 200px));
   flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:14px;padding:0 12px 12px;
 }
@@ -113,10 +114,10 @@ header{height:var(--hdr);flex:none;display:flex;align-items:center;gap:10px;padd
 
 @media (orientation:landscape){
   .game{
-    --board:min(calc(100dvh - var(--hdr) - 16px), calc(100vw - 400px));
+    --board:min(calc(100 * var(--vh) - var(--hdr) - 16px), calc(100vw - 400px));
     flex-direction:row;gap:28px;
   }
-  .controls{width:clamp(220px, calc(100dvh - var(--hdr) - 190px), 340px)}
+  .controls{width:clamp(220px, calc(100 * var(--vh) - var(--hdr) - 190px), 340px)}
   .numpad{grid-template-columns:repeat(3,1fr);gap:10px}
   .num{height:auto;aspect-ratio:1/1;font-size:clamp(26px, 4.5vh, 40px)}
   .tool{flex:1 1 calc(50% - 8px)}
@@ -130,7 +131,7 @@ header{height:var(--hdr);flex:none;display:flex;align-items:center;gap:10px;padd
 
 /* ---------- Dialoge ---------- */
 dialog{border:none;border-radius:18px;padding:0;background:var(--panel);color:var(--text);
-  width:min(460px, calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  width:min(460px, calc(100vw - 32px));max-height:calc(100 * var(--vh) - 32px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .dlg{padding:22px 22px 20px}
 .dlg h2{margin:0 0 6px;font-family:Georgia,"Times New Roman",serif;font-size:28px}
@@ -525,7 +526,8 @@ function win() {
   let info = LEVELS[state.level].name + ' gelöst';
   if (state.hints) info += ' · ' + state.hints + (state.hints === 1 ? ' Tipp' : ' Tipps');
   $('winInfo').innerHTML = info + (isBest && s.solved > 1 ? '<br><span class="best">Neue Bestzeit!</span>' : '');
-  setTimeout(() => $('dlgWin').showModal(), 900);
+  const game = state;
+  setTimeout(() => { if (state === game && !anyDialogOpen()) $('dlgWin').showModal(); }, 900);
 }
 
 /* =========================================================
@@ -625,6 +627,11 @@ document.addEventListener('keydown', e => {
 /* =========================================================
    Start
    ========================================================= */
+// Aeltere Browser ohne dvh: sichtbare Hoehe selbst messen
+if (!(window.CSS && CSS.supports('height', '1dvh'))) {
+  const fit = () => document.documentElement.style.setProperty('--vh', window.innerHeight / 100 + 'px');
+  window.addEventListener('resize', fit); fit();
+}
 applyTheme();
 const saved = load(LS_GAME, null);
 if (validGame(saved) && !saved.solved) {
